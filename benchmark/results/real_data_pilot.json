@@ -1,0 +1,201 @@
+{
+ "all_pairs": {
+  "pairs": 8340,
+  "targets": 1080,
+  "overall_rate": 0.431,
+  "rho_hat": 0.5,
+  "heldout_targets": 435,
+  "heldout_pairs": 3952,
+  "brier_area_only": 0.2453,
+  "brier_updated": 0.1846,
+  "brier_diff_ci": [
+   -0.0607,
+   -0.0726,
+   -0.049
+  ],
+  "logloss_diff_ci": [
+   -0.1344,
+   -0.1604,
+   -0.1091
+  ],
+  "calibration_slope": 0.97,
+  "bins": [
+   [
+    0.107,
+    0.096,
+    791
+   ],
+   [
+    0.254,
+    0.257,
+    791
+   ],
+   [
+    0.443,
+    0.437,
+    790
+   ],
+   [
+    0.629,
+    0.67,
+    790
+   ],
+   [
+    0.805,
+    0.757,
+    790
+   ]
+  ]
+ },
+ "one_target_drugs_only": {
+  "pairs": 4544,
+  "targets": 821,
+  "overall_rate": 0.417,
+  "rho_hat": 0.55,
+  "heldout_targets": 318,
+  "heldout_pairs": 2143,
+  "brier_area_only": 0.2339,
+  "brier_updated": 0.1598,
+  "brier_diff_ci": [
+   -0.0741,
+   -0.0881,
+   -0.0601
+  ],
+  "logloss_diff_ci": [
+   -0.1691,
+   -0.2007,
+   -0.1385
+  ],
+  "calibration_slope": 1.03,
+  "bins": [
+   [
+    0.088,
+    0.058,
+    429
+   ],
+   [
+    0.19,
+    0.17,
+    429
+   ],
+   [
+    0.359,
+    0.357,
+    429
+   ],
+   [
+    0.601,
+    0.6,
+    428
+   ],
+   [
+    0.832,
+    0.832,
+    428
+   ]
+  ]
+ },
+ "one_target_drugs_evidence_from_other_areas_only": {
+  "pairs": 4544,
+  "targets": 821,
+  "overall_rate": 0.417,
+  "rho_hat": 0.55,
+  "heldout_targets": 234,
+  "heldout_pairs": 1792,
+  "brier_area_only": 0.2417,
+  "brier_updated": 0.2029,
+  "brier_diff_ci": [
+   -0.0387,
+   -0.0568,
+   -0.0197
+  ],
+  "logloss_diff_ci": [
+   -0.0751,
+   -0.1189,
+   -0.0301
+  ],
+  "calibration_slope": 0.82,
+  "bins": [
+   [
+    0.113,
+    0.192,
+    359
+   ],
+   [
+    0.24,
+    0.298,
+    359
+   ],
+   [
+    0.397,
+    0.338,
+    358
+   ],
+   [
+    0.581,
+    0.564,
+    358
+   ],
+   [
+    0.834,
+    0.791,
+    358
+   ]
+  ]
+ },
+ "placebo_shuffled": {
+  "pairs": 4544,
+  "targets": 821,
+  "overall_rate": 0.417,
+  "rho_hat": 0.0,
+  "heldout_targets": 318,
+  "heldout_pairs": 2143,
+  "brier_area_only": 0.2358,
+  "brier_updated": 0.2358,
+  "brier_diff_ci": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "logloss_diff_ci": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "calibration_slope": 0.81,
+  "bins": [
+   [
+    0.334,
+    0.375,
+    429
+   ],
+   [
+    0.337,
+    0.291,
+    429
+   ],
+   [
+    0.402,
+    0.394,
+    429
+   ],
+   [
+    0.473,
+    0.463,
+    428
+   ],
+   [
+    0.551,
+    0.486,
+    428
+   ]
+  ]
+ },
+ "split_seeds_brier_diff_oto": [
+  -0.07,
+  -0.0747,
+  -0.0744,
+  -0.0648,
+  -0.0696
+ ]
+}
