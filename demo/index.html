@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BioRiskLab：十个项目，押了几个假设</title>
+<style>
+:root{--ink:#17211c;--mute:#5f6b64;--line:#d9dfda;--bg:#f7f8f5;--card:#fff;--go:#1f6b4f;--bad:#b3422e;--wait:#9a6b00;--soft:#e6eee8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 60px}h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2{font-size:16px;margin:0 0 10px}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:13px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;margin:18px 0;padding:14px 0;border-block:1px solid var(--line)}
+.ctl label{display:flex;align-items:center;gap:8px}input[type=range]{width:150px;accent-color:var(--go)}select,button{font:inherit;color:inherit;background:var(--card);border:1px solid #b9c3bb;border-radius:6px;padding:4px 10px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--go)}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px}.group{margin-bottom:18px}.group h3{font-size:14px;margin:0 0 4px}
+.row{display:grid;grid-template-columns:150px minmax(90px,1fr) 104px 216px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row b{font-weight:600}.bar{position:relative;height:12px;background:var(--soft);border-radius:3px}.bar i{position:absolute;inset:0 auto 0 0;background:var(--go);border-radius:3px;transition:width .3s}.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.num{font-variant-numeric:tabular-nums}.down{color:var(--bad)}.up{color:var(--go)}.acts{display:flex;gap:6px;justify-content:flex-end}.acts button{padding:3px 8px;font-size:13px;white-space:nowrap}
+.tag{font-size:13px;font-weight:600}.tag.success{color:var(--go)}.tag.failure{color:var(--bad)}.tag.stall{color:var(--wait)}
+.side section{margin-bottom:26px}.big{font-size:30px;font-weight:650;line-height:1.1}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:10px}
+.dist{display:flex;align-items:flex-end;gap:5px;height:120px;border-bottom:1px solid var(--ink)}.dist div{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%}.dist span{flex:1;background:#b9c3bb}.dist span+span{background:var(--go)}
+.ax{display:flex;gap:5px;font-size:12px;color:var(--mute)}.ax span{flex:1;text-align:center}.key{display:inline-block;width:10px;height:10px;margin-right:5px;background:#b9c3bb}.key.g{background:var(--go);margin-left:14px}
+table{border-collapse:collapse;width:100%}td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}td:last-child{text-align:right;font-weight:600}
+#log{border-left:3px solid var(--go);padding-left:12px;min-height:44px;margin-bottom:16px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+@media(max-width:620px){.row{grid-template-columns:1fr 92px}.row .acts{grid-column:1/-1;justify-content:flex-start}.row .bar{grid-column:1/-1;order:3}.row .acts{order:4}h1{font-size:23px}}
+</style>
+<main>
+<h1>十个项目，押了几个假设？</h1>
+<p class="mute">启动一个项目，再告诉它结果。如果是药效失败，押同一个假设的项目会一起变得不被看好；如果只是招募受阻，只多花钱。</p>
+<div class="ctl">
+  <label>关联强度 <input id="rho" type="range" min="0" max="0.8" step="0.1" value="0.4"><b id="rhoV" class="num"></b></label>
+  <label>什么算同一个假设 <select id="def"><option value="t">同靶点</option><option value="ti">同靶点，且同适应症</option></select></label>
+  <span>剩余预算 <b id="money" class="num"></b></span><button id="undo">撤销一步</button><button id="reset">重新开始</button>
+</div>
+<div class="cols"><div>
+  <p id="log" aria-live="polite"></p><div id="list"></div>
+</div><div class="side">
+  <section><h2>十个项目同时做，一个都不成的概率</h2><div class="pair"><div><div class="big num" id="p0i"></div><span class="small mute">假如互不相关</span></div><div><div class="big num" id="p0c"></div><span class="small mute">按现在的关联强度</span></div></div>
+    <div class="dist" id="dist"></div><div class="ax" id="ax"></div><p class="small mute"><i class="key"></i>互不相关<i class="key g"></i>有关联。横轴是成功几个。平均成功数一样，差的是两头。</p></section>
+  <section><h2>剩下的钱，下一步先投谁</h2><table id="next"></table><p class="small mute" style="margin-top:8px">「考虑关联」在还没有项目成功时，先避开正在押的假设。</p></section>
+</div></div>
+<p class="small mute">全部是合成项目，不对应任何真实药物，不预测疗效，也不是投资建议。每个项目启动花 1 单位，招募受阻再花 0.5，总预算 8。成功率以 28.9% 为中心，关联强度由使用者假设。</p>
+</main>
+<script src="model.js"></script><script src="projects.js"></script>
+<script>
+const $=i=>document.getElementById(i),M=BioRisk,RAW=BioRiskProjects,pct=v=>(100*v).toFixed(1)+'%',NAME={success:'成功',failure:'药效失败',stall:'招募受阻'};
+let S,past;const fresh=()=>({run:[],res:{},money:8,log:'点「启动」试一个。建议从靶点 A 开始，它有四个项目。'});
+const list=()=>RAW.map(x=>Object.assign({},x,{group:$('def').value==='t'?x.group:x.group+'，'+x.indication}));
+const now=()=>M.update(list(),S.res,+$('rho').value);
+function act(f){past.push(JSON.stringify(S));f();draw()}
+function start(id){act(()=>{S.run.push(id);S.money-=1;S.log=`${id} 已启动，花 1 单位。它的结果是什么？`})}
+function finish(id,r){act(()=>{const a=now();
+  if(r==='stall'){S.res[id]='stall';S.money-=.5;S.log=`${id} 招募受阻：多花 0.5 单位，所有项目的成功率一点没变。`;return}
+  S.res[id]=r;S.run=S.run.filter(x=>x!==id);const b=now(),L=list(),g=L.find(x=>x.id===id).group,o=L.filter(x=>x.group===g&&x.id!==id&&!(S.res[x.id]in{success:1,failure:1}));
+  S.log=`${id} ${NAME[r]}。`+(o.length?`押同一个假设的 ${o.map(x=>`${x.id} ${pct(a[x.id])} → ${pct(b[x.id])}`).join('，')}。`:'没有别的项目押同一个假设，其他都不变。')})}
+function btn(t,f,off){const b=document.createElement('button');b.textContent=t;b.disabled=!!off;b.onclick=f;return b}
+function node(tag,cls,t){const e=document.createElement(tag);if(cls)e.className=cls;if(t!=null)e.textContent=t;return e}
+function draw(){
+  const L=list(),rho=+$('rho').value,u=now();$('rhoV').textContent=rho.toFixed(1);$('money').textContent=S.money+' / 8';$('undo').disabled=!past.length;$('log').textContent=S.log;
+  const box=$('list');box.textContent='';
+  [...new Set(L.map(x=>x.group))].forEach(g=>{const s=node('div','group');s.append(node('h3','',g));
+    L.filter(x=>x.group===g).forEach(x=>{const r=S.res[x.id],done=r==='success'||r==='failure',on=S.run.includes(x.id),row=node('div','row'),n=node('div');
+      n.append(node('b','',x.id),' '+x.mechanism,node('div','small mute',x.indication));
+      const bar=node('div','bar'),i=node('i'),t=node('u');i.style.width=(done?0:u[x.id]/.6*100)+'%';t.style.left=x.p/.6*100+'%';t.title='最初 '+pct(x.p);bar.append(i,t);
+      const d=u[x.id]-x.p,v=node('div','num '+(done||Math.abs(d)<5e-4?'':d<0?'down':'up'),done?'':pct(u[x.id])+(Math.abs(d)<5e-4?'':d<0?' ↓':' ↑'));if(r)v.prepend(node('span','tag '+r,NAME[r]+' '));
+      const a=node('div','acts');if(on)a.append(btn('成功',()=>finish(x.id,'success')),btn('药效失败',()=>finish(x.id,'failure')),btn('招募受阻',()=>finish(x.id,'stall'),r==='stall'||S.money<.5));else if(!done)a.append(btn('启动',()=>start(x.id),S.money<1));
+      row.append(n,bar,v,a);s.append(row)});box.append(s)});
+  const c=M.countDistribution(L,rho),z=M.countDistribution(L,0),m=Math.max(...c,...z);$('p0i').textContent=pct(z[0]);$('p0c').textContent=pct(c[0]);
+  $('dist').textContent='';$('ax').textContent='';c.forEach((v,k)=>{const d=node('div');[z[k],v].forEach(y=>{const b=node('span');b.style.height=100*y/m+'%';b.title=`成功 ${k} 个：${pct(y)}`;d.append(b)});$('dist').append(d);$('ax').append(node('span','',k))});
+  $('next').textContent='';const k=Math.min(3,Math.floor(S.money));[['平均分配（按编号）','even'],['只看单个成功率','ranked'],['考虑关联并更新','dynamic']].forEach(([t,r])=>{const tr=node('tr');tr.append(node('td','',t),node('td','num',M.nextPicks(L,S.res,S.run,rho,k,r).join('  ')||'没钱了'));$('next').append(tr)})}
+$('rho').oninput=draw;$('def').onchange=draw;$('undo').onclick=()=>{S=JSON.parse(past.pop());draw()};$('reset').onclick=()=>{S=fresh();past=[];draw()};$('reset').click();
+</script></html>
