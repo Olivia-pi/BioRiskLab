@@ -118,16 +118,27 @@ POLICIES = dict(A="平均分配", B="按成功率排序", R="每机制轮流投"
 
 
 def run_policy(world, policy, rho_assumed=0.4, budget=8.0, rounds=4, cap=3, stall_cost=0.5,
-               label_error=0.0, p_noise=0.0, stall_as_failure=False, rng=None, chunk=4000):
+               label_error=0.0, p_noise=0.0, stall_as_failure=False, rng=None, chunk=4000,
+               blame=0.0, excuse=0.0, discount=None):
+    """Failures that are not the target's fault: give the world a boolean array `other` (project ended for
+    another reason: recruitment, the molecule itself) and a uniform array `u_reason`. Then
+      blame    = share of those failures wrongly counted against the target
+      excuse   = share of real target failures wrongly waved off as "not the target"
+      discount = if set, reasons are ignored and every failure is weighted as target failure with
+                 probability (1-discount)*q instead of q, discount being P(other)"""
     W = world["p"].shape[0]
     parts = [_run({k: (v[s:s + chunk] if isinstance(v, np.ndarray) else v) for k, v in world.items()},
                   policy, rho_assumed, budget, rounds, cap, stall_cost, label_error, p_noise,
-                  stall_as_failure, rng) for s in range(0, W, chunk)]
+                  stall_as_failure, rng, blame, excuse, discount) for s in range(0, W, chunk)]
     return {k: np.concatenate([x[k] for x in parts]) for k in parts[0]}
 
 
-def _run(w, policy, rho, budget, rounds, cap, stall_cost, label_error, p_noise, stall_as_failure, rng):
+def _run(w, policy, rho, budget, rounds, cap, stall_cost, label_error, p_noise, stall_as_failure, rng,
+         blame=0.0, excuse=0.0, discount=None):
     p_true, y, stall, G, H = w["p"], w["y"], w["stall"], w["mechs"], w["per"]
+    other = w.get("other")
+    if other is not None:
+        y = y & ~other
     W, N = p_true.shape
     rows = np.arange(W)
     if policy == "O":                               # clairvoyant bound: cheapest true successes first
@@ -145,6 +156,9 @@ def _run(w, policy, rho, budget, rounds, cap, stall_cost, label_error, p_noise, 
             perm[i, idx] = perm[i, rng.permutation(idx)]
     take = lambda a: np.take_along_axis(a, perm, 1)
     p, y, stall = take(p_true), take(y), take(stall)
+    if other is not None:                           # which failures lower the odds of the same target
+        other, u = take(other), take(w["u_reason"])
+        counted = y | np.where(other, u < blame, u >= excuse) | (discount is not None)
     true_mech = perm // H
     p_hat = np.clip(p + p_noise * take(w["noise"]), 0.03, 0.80)
 
@@ -216,11 +230,12 @@ def _run(w, policy, rho, budget, rounds, cap, stall_cost, label_error, p_noise, 
             base = ww
         elif learn:
             for j in range(N):
-                r = np.flatnonzero(report[:, j]); qq = q[r, j // H, j % H]
+                r = np.flatnonzero(report[:, j] & (True if other is None else counted[:, j]))
+                qq = q[r, j // H, j % H]
                 if stall_as_failure:                # mistake on purpose: count a stall as a failure at once
                     r0 = np.flatnonzero(new[:, j] & stall[:, j]); base[r0, j // H] *= 1 - q[r0, j // H, j % H]
                     fresh = ~old[r, j]; r, qq = r[fresh], qq[fresh]
-                base[r, j // H] *= np.where(y[r, j][:, None], qq, 1 - qq)
+                base[r, j // H] *= np.where(y[r, j][:, None], qq, 1 - qq * (1 - (discount or 0.0)))
     return dict(n=(st == OK).sum(1).astype(float), depleted=depleted.astype(float),
                 dead_money=dead_money, started=started)
 
