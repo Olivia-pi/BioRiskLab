@@ -14,5 +14,5 @@
 
 ## 怎么运行
 
-- **互动演示**：下载仓库，用浏览器打开 `demo/index.html`，不用安装。演示步骤见 [`demo/README.md`](demo/README.md)。
+- **互动演示**：下载仓库，用浏览器打开 `demo/index.html`，不用安装。演示步骤见 [`demo/README.md`](demo/README.md)，一分钟视频见 [`demo/biorisklab_demo_1min.mp4`](demo/biorisklab_demo_1min.mp4)。
 - **检验**：`pip install numpy`，然后 `cd benchmark && python run_benchmark.py`。标准和结果见 [`benchmark/README.md`](benchmark/README.md)。

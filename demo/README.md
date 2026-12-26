@@ -8,6 +8,8 @@
 
 ## 一分钟怎么演示
 
+录好的视频：[`biorisklab_demo_1min.mp4`](biorisklab_demo_1min.mp4)（55 秒，中文字幕，顺序和下面差不多）。
+
 1. 看右上角：十个项目假如互不相关，一个都不成的概率是 3.2%；关联强度 0.4 时是 7.2%。
 2. 启动 P01，点「招募受阻」：多花 0.5 单位，别的项目都不变。
 3. 再点「药效失败」：同靶点的 P02、P03、P04 一起下降，靶点 B、C、D 不变。
@@ -21,6 +23,7 @@
 | `model.js` | 信念更新、成功个数的分布、三种选法。和 `benchmark/core.py` 是同一个模型，分开实现 |
 | `projects.js` | 十个合成项目，改这里就能换例子 |
 | `test_model.js` | `node demo/test_model.js`，和 Python 算出的 `reference.json` 逐个比对 |
+| `record.mjs` | 重录演示视频，字幕里的数字从页面读取。要装 Chrome、ffmpeg 和 `npm install puppeteer-core` |
 | `make_reference.py` | 重新生成 `reference.json`，需要 numpy |
 
 所有项目都是合成的，不对应任何真实药物，不预测疗效，也不是投资建议。关联强度是使用者假设的，不是估计出来的。
