@@ -285,6 +285,15 @@ class TestSimulation(unittest.TestCase):
             0.02,
         )
 
+    def test_decimal_loadings_with_zero_residual(self):
+        with np.errstate(invalid="raise"):
+            latent, success = simulate_multifactor(
+                [0.3], ["B"], ["P"], ["C"], [0.8], [0.1], [0.1],
+                n_worlds=10000, seed=42,
+            )
+        self.assertTrue(np.isfinite(latent).all())
+        self.assertAlmostEqual(success.mean(), 0.3, delta=0.02)
+
     def test_full_loading_allows_zero_residual(self):
 
         p = np.array([0.3, 0.3])

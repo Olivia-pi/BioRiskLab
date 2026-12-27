@@ -378,13 +378,8 @@ def simulate_multifactor(
         (n_worlds, n_projects)
     )
 
-    residual_variance = (
-        1.0
-        - lambda_bio
-        - lambda_platform
-        - lambda_clinical
-    )
-
+    # Match the validated sum: sequential subtraction can round below zero.
+    residual_variance = 1.0 - (lambda_bio + lambda_platform + lambda_clinical)
     residual_loading = np.sqrt(residual_variance)
 
     latent = (
