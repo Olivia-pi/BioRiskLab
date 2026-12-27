@@ -1,0 +1,54 @@
+{
+  "bio_1": {
+    "peer_probability": [
+      null,
+      0.22498893473636117,
+      0.3,
+      0.3
+    ],
+    "review_only": [],
+    "source_status": "failed"
+  },
+  "bio_0.5": {
+    "peer_probability": [
+      null,
+      0.2624944673681806,
+      0.3,
+      0.3
+    ],
+    "review_only": [],
+    "source_status": "failed"
+  },
+  "platform_1": {
+    "peer_probability": [
+      null,
+      0.3,
+      0.24734643664349268,
+      0.3
+    ],
+    "review_only": [],
+    "source_status": "failed"
+  },
+  "delay_1": {
+    "peer_probability": [
+      null,
+      0.3,
+      0.3,
+      0.3
+    ],
+    "review_only": [
+      3
+    ],
+    "source_status": "delayed"
+  },
+  "unknown_1": {
+    "peer_probability": [
+      null,
+      0.3,
+      0.3,
+      0.3
+    ],
+    "review_only": [],
+    "source_status": "failed"
+  }
+}

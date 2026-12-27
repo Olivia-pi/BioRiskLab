@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BioRiskLab · 连续事件实验</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f3;color:#193d36;font:15px/1.6 system-ui;margin:0}main{max-width:1080px;padding:32px 18px;margin:auto}small,p{color:#537269}h1{margin:5px 0;font-size:clamp(24px,4vw,34px)}section{background:white;border:1px solid #dce6df;border-radius:15px;padding:18px;margin:14px 0;overflow:auto}header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}button,select{padding:7px 10px;font:inherit;border-radius:7px;background:white;border:1px solid #aac5ba;color:inherit}button{cursor:pointer}button:hover,.primary{background:#13634e;color:white}button:disabled{opacity:.42;cursor:default}table{width:100%;white-space:nowrap;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px;border-bottom:1px solid #e4ede8}th{font-size:13px}strong{color:#913d23}.banner{background:#143f36;color:white;display:flex;gap:24px;flex-wrap:wrap}.banner b{display:block;font-size:21px}a{color:inherit}tr.pick{background:#ebf7ef}summary{cursor:pointer}
+#network{display:block;margin:auto;min-width:480px;width:100%;max-width:670px}#network text{font:14px system-ui;fill:#173b35}#network .label{fill:white;font-weight:bold}#rows button{font-size:13px;margin:2px}#rows td:last-child{white-space:normal;min-width:190px}#rows td:nth-child(2){white-space:normal;min-width:112px}
+</style>
+<main><header><b>BioRiskLab　/　合成数据实验</b><a href="index.html">返回单因子演示</a></header>
+<h1>一条新证据，会改变哪些选择？</h1>
+<p>先启动 P01，再记录靶点失败或平台失败，也可以记录成功。撤销后切换原因，对比下一轮建议。每次启动花费 1，延期追加 0.5。</p>
+<section class="banner" aria-live="polite"><div>剩余预算<b id="cash"></b></div><div>建议启动 · 浅绿色行<b id="picks"></b></div></section>
+<nav><label>下一条归因证据权重 <select id="weight"><option value="1">100%</option><option value=".5">50%</option><option value="0">0%</option></select></label>
+<button id="undo">撤销</button><button id="reset">重置</button><button id="example" class="primary">重置并载入两次失败</button></nav>
+<section><header><b>共享关系 · 一跳邻居</b><label>查看项目 <select id="focus"></select></label></header>
+<svg id="network" role="img" aria-label="所选项目通过靶点、平台和中心连接的项目及当前推进概率" viewBox="0 0 660 228"></svg>
+<small>连线表示预设共享关系。同一项目可在多行出现。中心受阻仅提示核查，箭头表示相对初始概率的变化。</small></section>
+<section><b>同一笔预算，三种安排</b><table><thead><tr><th>策略</th><th>建议项目</th><th>预计推进数</th></tr></thead><tbody id="plans"></tbody></table>
+<small>靶点轮换先从每个靶点选一个，再选第二个。统一按当前概率求和，仅比较本轮新增项目。动态概率按该指标排序，得分高不代表真实效果更好。</small></section>
+<section><table><thead><tr><th>项目</th><th>共享条件</th><th>初始 → 当前</th><th>状态</th><th>记录事件</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section><b>事件记录</b><div id="log"></div></section>
+<details><summary>模型假设与解释范围</summary>
+<p>项目、平台与中心均为虚构。每条归因明确的成功或失败只更新对应共享因子。靶点和平台的潜变量方差占比分别为 0.4、0.3。权重是人为设定的证据可靠性情景。独立来源的报告按条件独立处理。原因未知的失败只关闭项目。延期只扣费并提示同中心核查。每个项目最多延期一次。</p>
+<p>每轮按更新后的推进概率从高到低分配剩余整单位预算，目标是提高预期推进数。建议不会自动扣款。此页面独立于原演示，刷新后清空记录。</p></details></main>
+<script src="model.js"></script><script src="projects.js"></script><script src="sequential.js"></script>
+<script>
+const el=id=>document.getElementById(id), pct=p=>(p*100).toFixed(1)+'%';
+const names={idle:'未启动',start:'启动',delay:'延期',bio:'靶点失败',platform:'平台失败',success:'靶点成功',platformSuccess:'平台成功',unknown:'原因不明的失败'};
+let historyLog=[];
+BioRiskProjects.forEach(x=>el('focus').add(new Option(x.id,x.id)));
+el('focus').onchange=draw;
+function network(s){
+ const x=s.active.find(v=>v.id===el('focus').value);
+ const box=(a,b,w,c,t,cls='')=>`<rect x="${a}" y="${b-18}" width="${w}" height="36" rx="9" fill="${c}"/><text class="${cls}" x="${a+w/2}" y="${b+5}" text-anchor="middle">${t}</text>`;
+ let svg='';
+ ['bio','platform','site'].forEach((axis,i)=>{
+   const y=38+i*76,color=['#236b59','#435e92','#956124'][i];
+   const peers=s.active.filter(v=>v.id!==x.id&&v[axis]===x[axis]);
+   svg+=`<path d="M92 114 C120 114 104 ${y} 140 ${y} H${230+peers.length*140}" fill="none" stroke="${color}" stroke-width="2"/>`;
+   svg+=box(140,y,90,color,x[axis],'label');
+   peers.forEach((v,j)=>{
+     const diff=v.p===null?0:v.p-v.initial;
+     const label=v.p===null?names[v.status]:(diff>0.0001?'↑':diff<-.0001?'↓':'')+pct(v.p);
+     svg+=box(242+j*140,y,134,diff<-.0001?'#fbe5da':diff>.0001?'#c5efdf':'#edf1f2',v.id+' '+label);
+   });
+ });
+ el('network').innerHTML=svg+box(2,114,90,'#143f36',x.id,'label');
+}
+function draw(){
+ const s=replay(historyLog);
+ network(s);
+ el('plans').innerHTML=s.plans.map(v=>`<tr><td>${v.label}</td><td>${v.ids.join(' · ')||'—'}</td><td>${v.expected.toFixed(3)}</td></tr>`).join('');
+ el('cash').textContent=s.cash+' / 5';el('picks').textContent=s.picks.join(' · ')||'无可启动项目';
+ el('undo').disabled=!historyLog.length;
+ el('rows').replaceChildren();
+ for(const x of s.active){
+   const row=el('rows').insertRow();
+   if(s.picks.includes(x.id))row.className='pick';
+   const out=x.p===null?'—':pct(x.p);
+   row.innerHTML='<td><b>'+x.id+'</b></td><td>'+[x.bio,x.platform,x.site].join(' · ')+'</td><td>'+pct(x.initial)+' → <b>'+out+'</b></td><td>'+(x.status==='start'?'进行中':names[x.status])+(x.review?' <strong>核查中心</strong>':'')+'</td>';
+   const last=row.insertCell();
+   const actions=x.status==='idle'?['start']:x.p===null?[]:['bio','platform','delay','success','platformSuccess','unknown'];
+   for(const type of actions){
+     const b=document.createElement('button');b.textContent=names[type];
+     b.disabled=(type==='start'&&s.cash<1)||(type==='delay'&&(s.cash<.5||x.status==='delay'));
+     b.onclick=()=>{el("focus").value=x.id;historyLog.push({id:x.id,type,w:+el('weight').value,key:x.id+type});draw()};last.append(b);
+   }
+ }
+ el('log').textContent=historyLog.map(e=>e.id+' '+names[e.type]+(['bio','platform','success','platformSuccess'].includes(e.type)?' '+pct(e.w):'')).join(' → ')||'暂无记录';
+}
+el('undo').onclick=()=>{historyLog.pop();draw()};
+el('reset').onclick=()=>{historyLog=[];el('focus').value='P01';el('weight').value='1';draw()};
+el('example').onclick=()=>{el('focus').value='P05';historyLog=[['P01','start'],['P01','bio'],['P05','start'],['P05','platform']].map(([id,type])=>({id,type,key:id+type,w:1}));draw()};
+draw();
+</script></html>
