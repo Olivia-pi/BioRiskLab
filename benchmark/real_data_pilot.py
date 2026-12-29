@@ -99,11 +99,12 @@ def run(one_target_only, seed=1, other_areas_only=False, placebo=False):
                 logloss_diff_ci=[round(float(v), 4) for v in (s[4] - s[3], lo[1], hi[1])], calibration_slope=round(slope, 2), bins=bins)
 
 
-out = {"all_pairs": run(False), "one_target_drugs_only": run(True)}
-out["one_target_drugs_evidence_from_other_areas_only"] = run(True, other_areas_only=True)
-out["placebo_shuffled"] = run(True, placebo=True)
-out["split_seeds_brier_diff_oto"] = [run(True, s)["brier_diff_ci"][0] for s in range(2, 7)]
-os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-json.dump(out, open(os.path.join(HERE, "results", "real_data_pilot.json"), "w"), indent=1)
-for k, v in out.items():
-    print(k, json.dumps(v, ensure_ascii=False))
+if __name__ == "__main__":
+    out = {"all_pairs": run(False), "one_target_drugs_only": run(True)}
+    out["one_target_drugs_evidence_from_other_areas_only"] = run(True, other_areas_only=True)
+    out["placebo_shuffled"] = run(True, placebo=True)
+    out["split_seeds_brier_diff_oto"] = [run(True, s)["brier_diff_ci"][0] for s in range(2, 7)]
+    os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
+    json.dump(out, open(os.path.join(HERE, "results", "real_data_pilot.json"), "w"), indent=1)
+    for k, v in out.items():
+        print(k, json.dumps(v, ensure_ascii=False))
