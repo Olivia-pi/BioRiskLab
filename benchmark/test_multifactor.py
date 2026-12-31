@@ -216,6 +216,31 @@ class TestSimulation(unittest.TestCase):
             theoretical_R,
             atol=0.02,
         )
+    def test_different_factor_dimensions_are_independent(self):
+
+        p = np.array([0.3, 0.3])
+
+        latent, _ = simulate_multifactor(
+            p,
+            bio_groups=["shared", None],
+            platform_groups=[None, "shared"],
+            clinical_groups=[None, None],
+            lambda_bio=np.array([0.6, 0.0]),
+            lambda_platform=np.array([0.0, 0.6]),
+            lambda_clinical=np.array([0.0, 0.0]),
+            n_worlds=100000,
+            seed=42,
+        )
+
+        empirical_corr = np.corrcoef(
+            latent,
+            rowvar=False,
+        )[0, 1]
+
+        self.assertLess(
+            abs(empirical_corr),
+            0.02,
+        )
 
     def test_same_group_receives_identical_factor(self):
 
@@ -367,6 +392,37 @@ class TestSimulation(unittest.TestCase):
             factor[:, 0],
             factor[:, 1],
         )
+    def test_marginal_success_rates_with_heterogeneous_loadings(self):
+        
+                p = np.array([0.20, 0.35, 0.50, 0.65])
+        
+                lambda_bio = np.array([0.5, 0.2, 0.1, 0.3])
+                lambda_platform = np.array([0.2, 0.5, 0.1, 0.2])
+                lambda_clinical = np.array([0.1, 0.1, 0.6, 0.2])
+        
+                latent, success = simulate_multifactor(
+                    p,
+                    ["A", "A", "B", "B"],
+                    ["P1", "P2", "P1", "P2"],
+                    ["C1", "C1", "C2", "C2"],
+                    lambda_bio,
+                    lambda_platform,
+                    lambda_clinical,
+                    n_worlds=100000,
+                    seed=42,
+                )
+        
+                empirical_rates = success.mean(axis=0)
+        
+                np.testing.assert_allclose(
+                    empirical_rates,
+                    p,
+                    atol=0.01,
+                )
+
+    
+
+        
 
 
 class TestInputValidation(unittest.TestCase):
@@ -520,6 +576,8 @@ class TestInputValidation(unittest.TestCase):
                 [0.2],
                 n_worlds=10.5,
             )
+
+    
 
 
 if __name__ == "__main__":
