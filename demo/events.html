@@ -10,6 +10,12 @@
 <section class="banner" aria-live="polite"><div>剩余预算<b id="cash"></b></div><div>建议启动 · 浅绿色行<b id="picks"></b></div></section>
 <nav><label>下一条归因证据权重 <select id="weight"><option value="1">100%</option><option value=".5">50%</option><option value="0">0%</option></select></label>
 <button id="undo">撤销</button><button id="reset">重置</button><button id="example" class="primary">重置并载入两次失败</button></nav>
+<section style="background:white;padding:18px;border-radius:16px;margin:16px 0">
+<header><b>证据可信度改变，哪些选择仍然一致？</b><button id="save">导出实验 JSON</button></header>
+<p id="changes"></p><p id="stable" aria-live="polite"></p>
+<div style="overflow:auto"><table><thead><tr><th>统一权重</th><th>入选项目</th><th>预期推进数</th><th>与当前最优相差</th></tr></thead><tbody id="sensitivity"></tbody></table></div>
+<p>保留事件顺序和已付成本，分别将全部可归因证据设为三个权重。为公平比较，三组方案都按当前记录的概率计分。差值越小越接近当前最优。结果仅用于合成情景分析。</p>
+<details><summary>历史数据能支持哪些结论？</summary><p>已保存回测的主划分留出 318 个靶点、2,143 对记录。Brier 分数越低越好。不更新 0.2339，半权重 0.1669，全权重 0.1598。该划分的调参结果也是全权重。其他来源的证据可能有不同可靠性，不能把该结果用作通用权重或真实投资建议。</p><a href="../benchmark/results/evidence_strength.json">回测原始数据</a></details></section>
 <section><header><b>共享关系 · 一跳邻居</b><label>查看项目 <select id="focus"></select></label></header>
 <svg id="network" role="img" aria-label="所选项目通过靶点、平台和中心连接的项目及当前推进概率" viewBox="0 0 660 228"></svg>
 <small>连线表示预设共享关系。同一项目可在多行出现。中心受阻仅提示核查，箭头表示相对初始概率的变化。</small></section>
@@ -20,7 +26,7 @@
 <details><summary>模型假设与解释范围</summary>
 <p>项目、平台与中心均为虚构。每条归因明确的成功或失败只更新对应共享因子。靶点和平台的潜变量方差占比分别为 0.4、0.3。权重是人为设定的证据可靠性情景。独立来源的报告按条件独立处理。原因未知的失败只关闭项目。延期只扣费并提示同中心核查。每个项目最多延期一次。</p>
 <p>每轮按更新后的推进概率从高到低分配剩余整单位预算，目标是提高预期推进数。建议不会自动扣款。此页面独立于原演示，刷新后清空记录。</p></details></main>
-<script src="model.js"></script><script src="projects.js"></script><script src="sequential.js"></script>
+<script src="sensitivity.js"></script><script src="model.js"></script><script src="projects.js"></script><script src="sequential.js"></script>
 <script>
 const el=id=>document.getElementById(id), pct=p=>(p*100).toFixed(1)+'%';
 const names={idle:'未启动',start:'启动',delay:'延期',bio:'靶点失败',platform:'平台失败',success:'靶点成功',platformSuccess:'平台成功',unknown:'原因不明的失败'};
@@ -47,6 +53,15 @@ function network(s){
 function draw(){
  const s=replay(historyLog);
  network(s);
+ const cmp=compareEvidence(historyLog,replay);
+ el('changes').textContent='最近一步仍在评估的项目概率变化 · '+(cmp.changes.map(x=>x.id+' '+pct(x.from)+' → '+pct(x.to)).join(' ｜ ')||'无');
+ el('stable').textContent='当前方案与三组对照共同选择 · '+(cmp.stable.join(' / ')||'无');
+ el('sensitivity').innerHTML=cmp.rows.map(r=>'<tr><td>'+pct(r.w)+'</td><td>'+ (r.ids.join(' · ')||'—')+'</td><td>'+r.expected.toFixed(4)+'</td><td>'+Math.max(0,r.delta).toFixed(4)+'</td></tr>').join('');
+ el('save').onclick=()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({synthetic:true,events:historyLog,cash:s.cash,current:s.plans[0],comparison:cmp},null,2)],{type:'application/json'}))
+   a.download='synthetic-comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ };
  el('plans').innerHTML=s.plans.map(v=>`<tr><td>${v.label}</td><td>${v.ids.join(' · ')||'—'}</td><td>${v.expected.toFixed(3)}</td></tr>`).join('');
  el('cash').textContent=s.cash+' / 5';el('picks').textContent=s.picks.join(' · ')||'无可启动项目';
  el('undo').disabled=!historyLog.length;
